@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>초대 코드 멀티 테스트</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background: #222; color: white; }
+        input, button { padding: 10px; font-size: 16px; margin: 5px; }
+        #gameZone { display: none; margin-top: 20px; border: 2px solid gold; padding: 20px; }
+    </style>
+</head>
+<body>
+
+    <h2>🔗 멀티플레이 방 만들기/입장</h2>
+    <input id="roomInput" type="text" placeholder="방 번호 입력 (예: 777)">
+    <button onclick="joinRoom()">입장하기</button>
+
+    <div id="gameZone">
+        <h3>공유되는 돈: <span id="sharedGold" style="color: gold;">0</span> G</h3>
+        <button onclick="clickWork()">노동하기 (+10)</button>
+        <ul id="logBox"></ul>
+    </div>
+
+    <script>
+        const socket = io(); // 서버랑 연결 완료!
+        let myRoom = '';     // 내가 들어간 방 번호
+        let currentGold = 0; // 현재 돈
+
+        // 1. 입장 버튼 눌렀을 때
+        function joinRoom() {
+            const code = document.getElementById('roomInput').value;
+            if (code !== '') {
+                myRoom = code;
+                socket.emit('joinRoom', myRoom); // 서버한테 '나 이 방 들어갈래' 하고 신호 보냄
+                
+                // 화면 전환
+                document.getElementById('gameZone').style.display = 'block';
+                document.getElementById('roomInput').disabled = true;
+            }
+        }
+
+        // 2. 노동하기 버튼 눌렀을 때
+        function clickWork() {
+            currentGold += 10;
+            // 서버한테 '이 방에 돈이 이렇게 올랐어!' 하고 쏴줌
+            socket.emit('increaseNumber', { room: myRoom, number: currentGold });
+        }
+
+        // 3. 서버가 '숫자 업데이트해!' 라고 신호를 보내면 내 화면을 바꿈
+        socket.on('updateNumber', (newNumber) => {
+            currentGold = newNumber; // 서버가 준 숫자로 내 숫자도 맞춤
+            document.getElementById('sharedGold').innerText = newNumber;
+        });
+
+        // 4. 시스템 메시지 (누가 들어왔을 때)
+        socket.on('systemMsg', (msg) => {
+            document.getElementById('logBox').innerHTML += `<li><span style="color: yellow;">[시스템]</span> ${msg}</li>`;
+        });
+    </script>
+</body>
+</html>
